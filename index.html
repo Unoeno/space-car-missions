@@ -64,10 +64,45 @@ main{padding:4px 16px 40px;display:flex;flex-direction:column;gap:12px}
 #launch{position:fixed;inset:0;z-index:30;background:#05071cf2;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #launch[hidden]{display:none}
 #num{font-size:120px;font-weight:900;color:var(--gold);text-shadow:0 0 30px var(--gold)}
-#launch .rocket{position:absolute;left:50%;bottom:8%;font-size:96px;transform:translateX(-50%) rotate(-45deg)}
-#launch.go .rocket{animation:shake .4s linear 3,up 1.6s .9s ease-in forwards}
+/* 완료 장면: 탈것(#veh)과 땅(#ground). 클래스 = 세트 id + -up(아침 출발) / -land(저녁 도착) */
+#veh{position:absolute;left:50%;bottom:12%;font-size:96px;line-height:1;transform:translateX(-50%)}
+#veh .v{display:block}
+#veh .flame{position:absolute;left:50%;top:85%;font-size:46px;transform:translateX(-50%) rotate(180deg);opacity:0}
+#ground{position:absolute;left:0;right:0;bottom:calc(12% - 12px);height:12px;display:none}
 @keyframes shake{25%{margin-left:-6px}75%{margin-left:6px}}
+/* 🚀 로켓: 발사 / 수직 착륙 */
+.r-up #veh .v,.r-land #veh .v{transform:rotate(-45deg)}
+.r-up #ground,.r-land #ground{display:block;left:50%;width:190px;transform:translateX(-50%);border-radius:4px;background:repeating-linear-gradient(90deg,#ffd23f 0 19px,#333 19px 38px)}
+.r-up.go #veh{animation:shake .4s linear 3,up 1.6s .9s ease-in forwards}
+.r-up.go #veh .flame{opacity:1}
 @keyframes up{to{bottom:130%}}
+.r-land #veh{bottom:115%}
+.r-land.go #veh{animation:rland 2.2s cubic-bezier(.15,.75,.3,1) forwards}
+.r-land.go #veh .flame{animation:flame 2.2s forwards}
+@keyframes rland{0%{bottom:115%}85%{bottom:12.6%}100%{bottom:12%}}
+@keyframes flame{0%,84%{opacity:1}100%{opacity:0}}
+/* ✈️ 비행기: 활주로 이륙 / 착륙 */
+.p-up #veh .v,.p-land #veh .v{transform:rotate(45deg)}
+.p-up #ground,.p-land #ground{display:block;height:18px;bottom:calc(12% - 18px);background:#3b3f52;border-top:2px solid #777;background-image:repeating-linear-gradient(90deg,#fff 0 22px,transparent 22px 50px);background-size:100% 3px;background-position:0 8px;background-repeat:no-repeat}
+.p-up #veh{left:14%}
+.p-up.go #veh{animation:takeoff 2.4s ease-in forwards}
+@keyframes takeoff{0%{left:14%;bottom:12%}55%{left:58%;bottom:12%;transform:translateX(-50%)}68%{transform:translateX(-50%) rotate(-14deg)}100%{left:125%;bottom:82%;transform:translateX(-50%) rotate(-20deg)}}
+.p-land #veh{left:-25%;bottom:72%}
+.p-land.go #veh{animation:touchdown 2.4s ease-out forwards}
+@keyframes touchdown{0%{left:-25%;bottom:72%;transform:translateX(-50%) rotate(-12deg)}60%{left:40%;bottom:12%;transform:translateX(-50%) rotate(-8deg)}72%{transform:translateX(-50%)}100%{left:70%;bottom:12%;transform:translateX(-50%)}}
+/* 🚁 헬리콥터: 헬기장 이륙 / 착륙 */
+.h-up #ground,.h-land #ground{display:block;left:50%;width:150px;height:22px;bottom:calc(12% - 16px);transform:translateX(-50%);border-radius:50%;background:#2f7d4a;border:3px solid #ffd23f}
+.h-up.go #veh{animation:hlift 2.4s ease-in forwards}
+@keyframes hlift{0%,25%{bottom:12%;transform:translateX(-50%)}30%{transform:translateX(-50%) rotate(-3deg)}35%{transform:translateX(-50%) rotate(3deg)}100%{bottom:120%;transform:translateX(-50%) rotate(-8deg)}}
+.h-land #veh{bottom:115%}
+.h-land.go #veh{animation:hland 2.4s ease-out forwards}
+@keyframes hland{0%{bottom:115%;transform:translateX(-50%) rotate(7deg)}45%{transform:translateX(-50%) rotate(-5deg)}80%{bottom:12%;transform:translateX(-50%) rotate(2deg)}100%{bottom:12%;transform:translateX(-50%)}}
+/* 🛸 UFO: 지그재그로 출발 / 도착 */
+.u-up.go #veh{animation:uup 2.4s ease-in forwards}
+@keyframes uup{0%{bottom:12%;left:50%}30%{bottom:24%;left:35%}55%{bottom:34%;left:65%}75%{bottom:48%;left:40%}100%{bottom:130%;left:70%}}
+.u-land #veh{bottom:115%}
+.u-land.go #veh{animation:uland 2.4s ease-out forwards}
+@keyframes uland{0%{bottom:115%;left:25%}35%{bottom:60%;left:70%}65%{bottom:30%;left:35%}100%{bottom:12%;left:50%}}
 #msg{text-align:center;display:none;padding:16px}
 #launch.end #msg{display:block}
 #launch.end #num{display:none}
@@ -146,7 +181,8 @@ main{padding:4px 16px 40px;display:flex;flex-direction:column;gap:12px}
 <div id="toast" hidden></div>
 <div id="launch" hidden>
   <div id="num"></div>
-  <div class="rocket">🚀</div>
+  <div id="ground"></div>
+  <div id="veh"><span class="v"></span><span class="flame"></span></div>
   <div id="msg"><h2></h2><p></p><button id="ok">좋아! 👍</button></div>
 </div>
 
@@ -191,6 +227,14 @@ const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const mins = hhmm => { const [h, m] = hhmm.split(':'); return h * 60 + +m; };
 const testTime = new URLSearchParams(location.search).get('t'); // 테스트용: ?t=08:30
+const testScene = new URLSearchParams(location.search).get('scene'); // 테스트용: ?scene=p
+// 완료 애니메이션 세트 — 날마다 하나가 랜덤으로 정해지고, 아침(출발)과 저녁(도착)이 짝을 이룸
+const SCENES = [
+  { id:'r', emoji:'🚀', fire:'🔥', go:'발사!', home:'착륙!', touch:1870 },
+  { id:'p', emoji:'✈️', fire:'',   go:'이륙!', home:'착륙!', touch:1450 },
+  { id:'h', emoji:'🚁', fire:'',   go:'이륙!', home:'착륙!', touch:1920 },
+  { id:'u', emoji:'🛸', fire:'',   go:'출발!', home:'도착!', touch:2350 },
+];
 function now() {
   const d = new Date();
   if (testTime) d.setHours(...testTime.split(':').map(Number), 0);
@@ -244,10 +288,14 @@ function earlyCount(d) {
   return n;
 }
 // 날짜로 정해지는 히든 미션 (같은 날은 다시 열어도 똑같음). 없는 날은 null
-function hidden(d) {
+function hash(text) {
   let h = 2166136261;
-  for (const c of ymd(d)) h = Math.imul(h ^ c.charCodeAt(), 16777619);
-  h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; h >>>= 0;
+  for (const c of text) h = Math.imul(h ^ c.charCodeAt(), 16777619);
+  h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return h >>> 0;
+}
+const sceneOf = d => SCENES.find(x => x.id === testScene) || SCENES[hash(ymd(d) + 'scene') % SCENES.length];
+function hidden(d) {
+  const h = hash(ymd(d));
   return h % HIDDEN_EVERY ? null : SPECIALS[Math.floor(h / HIDDEN_EVERY) % SPECIALS.length];
 }
 // 그날의 히든 미션: 끝냈으면 저장된 이름, 예전 기록(1)은 요일별 미션, 아니면 오늘 나타날 미션
@@ -276,9 +324,9 @@ function notes(freqs, type = 'triangle', step = .11) {
     o.connect(g).connect(a.destination); o.start(t); o.stop(t + step * 3); t += step;
   }
 }
-function whoosh() {
+function whoosh(down) {
   const a = audio(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
-  o.type = 'sawtooth'; o.frequency.setValueAtTime(80, t); o.frequency.exponentialRampToValueAtTime(900, t + 2.2);
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(down ? 900 : 80, t); o.frequency.exponentialRampToValueAtTime(down ? 80 : 900, t + 2.2);
   g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + 2.4);
   o.connect(g).connect(a.destination); o.start(t); o.stop(t + 2.5);
 }
@@ -430,18 +478,33 @@ function flyStar(from, emoji = '⭐') {
 }
 
 async function launch(coins) {
-  const ov = $('#launch'), B = BOARDS[board];
-  ov.hidden = false; ov.className = '';
+  const ov = $('#launch'), B = BOARDS[board], S = sceneOf(now()), out = board === 'morning';
+  const cls = S.id + (out ? '-up' : '-land'), word = out ? S.go : S.home;
+  $('#veh .v').textContent = S.emoji; $('#veh .flame').textContent = S.fire;
+  ov.hidden = false; ov.className = cls;
   for (const [n, w] of [[3, '셋'], [2, '둘'], [1, '하나']]) {
     $('#num').textContent = n; say(w); notes([440], 'square', .15); buzz(80); await sleep(1000);
   }
-  $('#num').textContent = '발사!'; say('발사!'); ov.className = 'go'; whoosh(); buzz([200, 100, 400]);
+  $('#num').textContent = word; say(word); ov.className = cls + ' go'; whoosh(!out); buzz([200, 100, 400]);
+  if (!out) setTimeout(puff, S.touch);
   for (let k = 0; k < 40; k++) setTimeout(burst, 900 + k * 40);
   await sleep(2600);
   ov.querySelector('h2').textContent = `🎉 ${B.doneTitle}`;
   ov.querySelector('p').textContent = B.doneText + (coins.length ? '\n\n' + coins.join('\n') : '');
-  ov.className = 'go end'; notes([523, 659, 784, 1047, 784, 1047], 'triangle', .14);
+  ov.className = cls + ' go end'; notes([523, 659, 784, 1047, 784, 1047], 'triangle', .14);
   say(B.doneTitle + (coins.some(c => c.includes('🪙')) ? ' 골드코인도 받았어요!' : ''));
+}
+function puff() { // 착륙 순간 양옆으로 먼지 💨
+  const r = $('#veh').getBoundingClientRect();
+  for (const dir of [-1, 1]) {
+    const el = document.createElement('div');
+    el.className = 'fly'; el.textContent = '💨';
+    el.style.left = `${r.left + r.width / 2 - 17}px`; el.style.top = `${r.bottom - 34}px`;
+    if (dir > 0) el.style.transform = 'scaleX(-1)';
+    $('#launch').append(el);
+    el.animate([{ translate: '0 0', opacity: 1 }, { translate: `${dir * 130}px -12px`, opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => el.remove();
+  }
+  notes([110, 82], 'sawtooth', .16); buzz(180);
 }
 function burst() {
   const el = document.createElement('div');
